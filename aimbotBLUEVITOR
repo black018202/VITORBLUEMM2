@@ -1,0 +1,247 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- =========================
+-- RAYFIELD
+-- =========================
+
+local Rayfield = loadstring(game:HttpGet("URL_DA_RAYFIELD"))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Menu",
+    LoadingTitle = "Meu Hub",
+    LoadingSubtitle = "Loading",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "MeuHub",
+        FileName = "Config"
+    }
+})
+
+-- =========================
+-- ABA PRINCIPAL
+-- =========================
+
+local MainTab = Window:CreateTab("Principal", 0)
+
+-- =========================
+-- OPÇÃO 1: AIMBOT
+-- =========================
+
+local Aimbot = false
+local AimbotConnection
+
+local function GetClosestPlayer()
+    local closestPlayer = nil
+    local shortestDistance = math.huge
+
+    local character = LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+
+    if not root then
+        return nil
+    end
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local targetRoot = player.Character:FindFirstChild("HumanoidRootPart")
+            local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+
+            if targetRoot and humanoid and humanoid.Health > 0 then
+                local distance = (root.Position - targetRoot.Position).Magnitude
+
+                if distance < shortestDistance then
+                    shortestDistance = distance
+                    closestPlayer = player
+                end
+            end
+        end
+    end
+
+    return closestPlayer
+end
+
+MainTab:CreateToggle({
+    Name = "Aimbot",
+    CurrentValue = false,
+    Flag = "Aimbot",
+
+    Callback = function(Value)
+        Aimbot = Value
+
+        if Aimbot then
+            AimbotConnection = RunService.RenderStepped:Connect(function()
+                local target = GetClosestPlayer()
+
+                if target and target.Character then
+                    local targetRoot =
+                        target.Character:FindFirstChild("HumanoidRootPart")
+
+                    if targetRoot then
+                        Camera.CFrame = CFrame.lookAt(
+                            Camera.CFrame.Position,
+                            targetRoot.Position
+                        )
+                    end
+                end
+            end)
+        else
+            if AimbotConnection then
+                AimbotConnection:Disconnect()
+                AimbotConnection = nil
+            end
+        end
+    end
+})
+
+-- =========================
+-- OPÇÃO 2: ANTI-PAREDES
+-- =========================
+
+local NoClip = false
+local NoClipConnection
+
+MainTab:CreateToggle({
+    Name = "Anti-Paredes",
+    CurrentValue = false,
+    Flag = "AntiParedes",
+
+    Callback = function(Value)
+        NoClip = Value
+
+        if NoClip then
+            NoClipConnection = RunService.Stepped:Connect(function()
+                local Character = LocalPlayer.Character
+
+                if Character then
+                    for _, Part in ipairs(Character:GetDescendants()) do
+                        if Part:IsA("BasePart") then
+                            Part.CanCollide = false
+                        end
+                    end
+                end
+            end)
+        else
+            if NoClipConnection then
+                NoClipConnection:Disconnect()
+                NoClipConnection = nil
+            end
+
+            local Character = LocalPlayer.Character
+
+            if Character then
+                for _, Part in ipairs(Character:GetDescendants()) do
+                    if Part:IsA("BasePart") then
+                        Part.CanCollide = true
+                    end
+                end
+            end
+        end
+    end
+})
+
+-- =========================
+-- OPÇÃO 3: ESP PESSOAS RAINBOW
+-- =========================
+
+local ESP = false
+local ESPConnection
+local Highlights = {}
+
+local function AddESP(player)
+    if player == LocalPlayer then
+        return
+    end
+
+    local character = player.Character
+    if not character then
+        return
+    end
+
+    local highlight = character:FindFirstChild("RainbowESP")
+
+    if not highlight then
+        highlight = Instance.new("Highlight")
+        highlight.Name = "RainbowESP"
+        highlight.FillTransparency = 0.5
+        highlight.OutlineTransparency = 0
+        highlight.Parent = character
+    end
+
+    Highlights[player] = highlight
+end
+
+local function RemoveESP(player)
+    if Highlights[player] then
+        Highlights[player]:Destroy()
+        Highlights[player] = nil
+    end
+end
+
+local function StartESP()
+    for _, player in ipairs(Players:GetPlayers()) do
+        AddESP(player)
+    end
+
+    ESPConnection = RunService.RenderStepped:Connect(function()
+        local hue = (tick() % 5) / 5
+        local rainbowColor = Color3.fromHSV(hue, 1, 1)
+
+        for player, highlight in pairs(Highlights) do
+            if player.Character and highlight.Parent then
+                highlight.FillColor = rainbowColor
+                highlight.OutlineColor = rainbowColor
+            end
+        end
+    end)
+end
+
+local function StopESP()
+    if ESPConnection then
+        ESPConnection:Disconnect()
+        ESPConnection = nil
+    end
+
+    for player in pairs(Highlights) do
+        RemoveESP(player)
+    end
+end
+
+MainTab:CreateToggle({
+    Name = "ESP Pessoas Rainbow",
+    CurrentValue = false,
+    Flag = "ESPPessoasRainbow",
+
+    Callback = function(Value)
+        ESP = Value
+
+        if ESP then
+            StartESP()
+        else
+            StopESP()
+        end
+    end
+})
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+
+        if ESP then
+            AddESP(player)
+        end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    RemoveESP(player)
+end)
+
+-- =========================
+-- CONFIGURAÇÃO
+-- =========================
+
+Rayfield:LoadConfiguration()  
