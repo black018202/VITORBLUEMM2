@@ -1,247 +1,1785 @@
+-- AlezinStore UI + Abas Dracula Hub + Aimbot/Silent Aim Completo
+-- LocalScript em StarterGui / Executor
+
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
 
-local LocalPlayer = Players.LocalPlayer
-local Camera = workspace.CurrentCamera
+local BG_IMAGE = "rbxassetid://105465707012746"
+local BG_TRANSPARENCY = 0.1
 
--- =========================
--- RAYFIELD
--- =========================
+local player = Players.LocalPlayer
+local LP = player
+local LocalPlayer = player
+local playerGui = player:WaitForChild("PlayerGui")
+local Camera = Workspace.CurrentCamera
 
-local Rayfield = loadstring(game:HttpGet("URL_DA_RAYFIELD"))()
-
-local Window = Rayfield:CreateWindow({
-    Name = "Menu",
-    LoadingTitle = "Meu Hub",
-    LoadingSubtitle = "Loading",
-    ConfigurationSaving = {
-        Enabled = true,
-        FolderName = "MeuHub",
-        FileName = "Config"
-    }
-})
-
--- =========================
--- ABA PRINCIPAL
--- =========================
-
-local MainTab = Window:CreateTab("Principal", 0)
-
--- =========================
--- OPÇÃO 1: AIMBOT
--- =========================
-
-local Aimbot = false
-local AimbotConnection
-
-local function GetClosestPlayer()
-    local closestPlayer = nil
-    local shortestDistance = math.huge
-
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-
-    if not root then
-        return nil
-    end
-
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer and player.Character then
-            local targetRoot = player.Character:FindFirstChild("HumanoidRootPart")
-            local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
-
-            if targetRoot and humanoid and humanoid.Health > 0 then
-                local distance = (root.Position - targetRoot.Position).Magnitude
-
-                if distance < shortestDistance then
-                    shortestDistance = distance
-                    closestPlayer = player
-                end
-            end
-        end
-    end
-
-    return closestPlayer
-end
-
-MainTab:CreateToggle({
-    Name = "Aimbot",
-    CurrentValue = false,
-    Flag = "Aimbot",
-
-    Callback = function(Value)
-        Aimbot = Value
-
-        if Aimbot then
-            AimbotConnection = RunService.RenderStepped:Connect(function()
-                local target = GetClosestPlayer()
-
-                if target and target.Character then
-                    local targetRoot =
-                        target.Character:FindFirstChild("HumanoidRootPart")
-
-                    if targetRoot then
-                        Camera.CFrame = CFrame.lookAt(
-                            Camera.CFrame.Position,
-                            targetRoot.Position
-                        )
-                    end
-                end
-            end)
-        else
-            if AimbotConnection then
-                AimbotConnection:Disconnect()
-                AimbotConnection = nil
-            end
-        end
-    end
-})
-
--- =========================
--- OPÇÃO 2: ANTI-PAREDES
--- =========================
-
-local NoClip = false
-local NoClipConnection
-
-MainTab:CreateToggle({
-    Name = "Anti-Paredes",
-    CurrentValue = false,
-    Flag = "AntiParedes",
-
-    Callback = function(Value)
-        NoClip = Value
-
-        if NoClip then
-            NoClipConnection = RunService.Stepped:Connect(function()
-                local Character = LocalPlayer.Character
-
-                if Character then
-                    for _, Part in ipairs(Character:GetDescendants()) do
-                        if Part:IsA("BasePart") then
-                            Part.CanCollide = false
-                        end
-                    end
-                end
-            end)
-        else
-            if NoClipConnection then
-                NoClipConnection:Disconnect()
-                NoClipConnection = nil
-            end
-
-            local Character = LocalPlayer.Character
-
-            if Character then
-                for _, Part in ipairs(Character:GetDescendants()) do
-                    if Part:IsA("BasePart") then
-                        Part.CanCollide = true
-                    end
-                end
-            end
-        end
-    end
-})
-
--- =========================
--- OPÇÃO 3: ESP PESSOAS RAINBOW
--- =========================
-
-local ESP = false
-local ESPConnection
-local Highlights = {}
-
-local function AddESP(player)
-    if player == LocalPlayer then
-        return
-    end
-
-    local character = player.Character
-    if not character then
-        return
-    end
-
-    local highlight = character:FindFirstChild("RainbowESP")
-
-    if not highlight then
-        highlight = Instance.new("Highlight")
-        highlight.Name = "RainbowESP"
-        highlight.FillTransparency = 0.5
-        highlight.OutlineTransparency = 0
-        highlight.Parent = character
-    end
-
-    Highlights[player] = highlight
-end
-
-local function RemoveESP(player)
-    if Highlights[player] then
-        Highlights[player]:Destroy()
-        Highlights[player] = nil
-    end
-end
-
-local function StartESP()
-    for _, player in ipairs(Players:GetPlayers()) do
-        AddESP(player)
-    end
-
-    ESPConnection = RunService.RenderStepped:Connect(function()
-        local hue = (tick() % 5) / 5
-        local rainbowColor = Color3.fromHSV(hue, 1, 1)
-
-        for player, highlight in pairs(Highlights) do
-            if player.Character and highlight.Parent then
-                highlight.FillColor = rainbowColor
-                highlight.OutlineColor = rainbowColor
-            end
-        end
-    end)
-end
-
-local function StopESP()
-    if ESPConnection then
-        ESPConnection:Disconnect()
-        ESPConnection = nil
-    end
-
-    for player in pairs(Highlights) do
-        RemoveESP(player)
-    end
-end
-
-MainTab:CreateToggle({
-    Name = "ESP Pessoas Rainbow",
-    CurrentValue = false,
-    Flag = "ESPPessoasRainbow",
-
-    Callback = function(Value)
-        ESP = Value
-
-        if ESP then
-            StartESP()
-        else
-            StopESP()
-        end
-    end
-})
-
-Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(function()
-        task.wait(0.5)
-
-        if ESP then
-            AddESP(player)
-        end
-    end)
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	if Workspace.CurrentCamera then
+		Camera = Workspace.CurrentCamera
+	end
 end)
 
-Players.PlayerRemoving:Connect(function(player)
-    RemoveESP(player)
+local function getExistingGui(name)
+	local found = playerGui:FindFirstChild(name)
+	if found then return found end
+	if gethui then
+		pcall(function()
+			local h = gethui()
+			if h then found = h:FindFirstChild(name) end
+		end)
+	end
+	return found
+end
+
+for _, name in ipairs({ "AlezinStoreUI", "AlezinStore_ESP_Layer", "AlezinStore_DraculaToast" }) do
+	local old = getExistingGui(name)
+	if old then old:Destroy() end
+end
+
+do
+	local env = getgenv and getgenv() or _G
+	if env.AlezinSilentHook then
+		local h = env.AlezinSilentHook
+		if h.controller and h.original then
+			pcall(function() h.controller.RaycastaGun = h.original end)
+		end
+		env.AlezinSilentHook = nil
+	end
+end
+
+local C = {
+	bg = Color3.fromRGB(15, 15, 15),
+	panel = Color3.fromRGB(20, 20, 20),
+	row = Color3.fromRGB(32, 32, 32),
+	head = Color3.fromRGB(42, 42, 42),
+	light = Color3.fromRGB(255, 255, 255),
+	gray = Color3.fromRGB(140, 140, 140),
+	dark = Color3.fromRGB(8, 8, 8),
+	line = Color3.fromRGB(80, 80, 80),
+	red = Color3.fromRGB(255, 80, 80),
+	neon = Color3.fromRGB(180, 0, 255),
+}
+
+local State = {}
+local Hooks = {}
+_G.AlezinStoreUI = { State = State, Hooks = Hooks }
+
+local function fire(name, value)
+	State[name] = value
+	local cb = Hooks[name]
+	if cb then task.spawn(cb, value) end
+end
+
+local function new(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props or {}) do o[k] = v end
+	if parent then o.Parent = parent end
+	return o
+end
+
+local function corner(p, r) return new("UICorner", { CornerRadius = UDim.new(0, r or 8) }, p) end
+local function stroke(p, col, th) return new("UIStroke", { Color = col or C.line, Thickness = th or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, p) end
+
+local function label(parent, text, size, color, align, bold)
+	return new("TextLabel", {
+		BackgroundTransparency = 1,
+		Text = text,
+		TextSize = size or 16,
+		TextColor3 = color or C.light,
+		Font = bold and Enum.Font.GothamBold or Enum.Font.GothamMedium,
+		TextXAlignment = align or Enum.TextXAlignment.Left,
+		TextStrokeTransparency = 1,
+	}, parent)
+end
+
+local NOME_CAMUFLADO = "AlezinStore"
+local FloatLocked = false
+local NICK_IGNORADO = "paulinhobry5"
+local ESP_SAVE_FILE = "TinyHub_SintoniaRP_ESP_Config.json"
+local HIDDEN_FRIENDS_FILE = "Dracosw_HiddenFriends.json"
+
+local DEFAULT_FILTERED_WEAPONS = {
+	rpg = true, hknatalina = true, ptnatalina = true, fuzilninja = true,
+	armadopdsecreta = true, armapdsecreta = true, ptpascoa = true,
+}
+
+local WEAPON_FILTER_NAMES = {
+	"glock", "g3", "uzi", "usps", "hknatalina", "ptnatalina", "ptpascoa",
+	"ptneon", "ptnk", "ptdragon", "ptninja", "pt", "fuzilhollow",
+	"fuzilphantom", "fuzilninja", "fuzil", "fuziltrovao", "barret",
+	"fal", "ak47", "oitao", "armapdsecreta", "armadopdsecreta", "rpg",
+}
+
+local function cloneDefaultFilteredWeapons()
+	local copy = {}
+	for k, v in pairs(DEFAULT_FILTERED_WEAPONS) do copy[k] = (v == true) end
+	return copy
+end
+
+local DraculaState = {
+	espPlayer = false,
+	espNick = false,
+	autoColorNick = false,
+	tpToolEnabled = false,
+	autoAcordarEnabled = false,
+	walkspeedEnabled = false,
+	walkspeedValue = 26,
+	autoColetaArmasEnabled = false,
+	coletarArmasFiltradasEnabled = false,
+	autoTratamentoEnabled = false,
+	autoVendaJoiasEnabled = false,
+	ghostTiroEnabled = false,
+	hasSavedFilteredWeapons = false,
+	filteredWeapons = cloneDefaultFilteredWeapons(),
+	hiddenFriends = {},
+}
+
+local function salvarAmigosEscondidos()
+	if type(writefile) ~= "function" then return end
+	local savedList = {}
+	for uidKey, isHidden in pairs(DraculaState.hiddenFriends or {}) do
+		if isHidden == true then table.insert(savedList, tostring(uidKey)) end
+	end
+	pcall(function()
+		writefile(HIDDEN_FRIENDS_FILE, HttpService:JSONEncode({ hiddenFriends = savedList }))
+	end)
+end
+
+local function carregarAmigosEscondidos()
+	DraculaState.hiddenFriends = {}
+	if type(isfile) == "function" and type(readfile) == "function" then
+		local okEx, ex = pcall(isfile, HIDDEN_FRIENDS_FILE)
+		if okEx and ex then
+			local okRd, content = pcall(readfile, HIDDEN_FRIENDS_FILE)
+			if okRd and type(content) == "string" then
+				local decoded
+				pcall(function() decoded = HttpService:JSONDecode(content) end)
+				if type(decoded) == "table" and type(decoded.hiddenFriends) == "table" then
+					for k, v in pairs(decoded.hiddenFriends) do
+						if type(v) == "boolean" and v == true then
+							DraculaState.hiddenFriends[tostring(k)] = true
+						elseif v ~= nil and v ~= false then
+							DraculaState.hiddenFriends[tostring(v)] = true
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function salvarEstadoDracula()
+	if type(writefile) == "function" then
+		local payload = {
+			espPlayer = DraculaState.espPlayer == true,
+			espNick = DraculaState.espNick == true,
+			autoColorNick = DraculaState.autoColorNick == true,
+			tpToolEnabled = DraculaState.tpToolEnabled == true,
+			autoAcordarEnabled = DraculaState.autoAcordarEnabled == true,
+			walkspeedEnabled = DraculaState.walkspeedEnabled == true,
+			walkspeedValue = tonumber(DraculaState.walkspeedValue) or 26,
+			autoColetaArmasEnabled = DraculaState.autoColetaArmasEnabled == true,
+			coletarArmasFiltradasEnabled = DraculaState.coletarArmasFiltradasEnabled == true,
+			autoTratamentoEnabled = DraculaState.autoTratamentoEnabled == true,
+			autoVendaJoiasEnabled = DraculaState.autoVendaJoiasEnabled == true,
+			ghostTiroEnabled = DraculaState.ghostTiroEnabled == true,
+			hasSavedFilteredWeapons = DraculaState.hasSavedFilteredWeapons == true,
+			filteredWeapons = DraculaState.filteredWeapons or cloneDefaultFilteredWeapons(),
+		}
+		pcall(function() writefile(ESP_SAVE_FILE, HttpService:JSONEncode(payload)) end)
+	end
+	salvarAmigosEscondidos()
+end
+
+local function carregarEstadoDracula()
+	if type(isfile) == "function" and type(readfile) == "function" then
+		local okEx, ex = pcall(isfile, ESP_SAVE_FILE)
+		if okEx and ex then
+			local okRd, content = pcall(readfile, ESP_SAVE_FILE)
+			if okRd and type(content) == "string" then
+				local decoded
+				pcall(function() decoded = HttpService:JSONDecode(content) end)
+				if type(decoded) == "table" then
+					for _, key in ipairs({
+						"espPlayer", "espNick", "autoColorNick", "tpToolEnabled",
+						"autoAcordarEnabled", "walkspeedEnabled", "autoColetaArmasEnabled",
+						"coletarArmasFiltradasEnabled", "autoTratamentoEnabled",
+						"autoVendaJoiasEnabled", "ghostTiroEnabled", "hasSavedFilteredWeapons",
+					}) do
+						if type(decoded[key]) == "boolean" then DraculaState[key] = decoded[key] end
+					end
+					if tonumber(decoded.walkspeedValue) then
+						DraculaState.walkspeedValue = math.clamp(tonumber(decoded.walkspeedValue), 16, 31)
+					end
+					if decoded.hasSavedFilteredWeapons == true and type(decoded.filteredWeapons) == "table" then
+						local merged = {}
+						for k, v in pairs(decoded.filteredWeapons) do
+							if type(k) == "string" then merged[k:lower()] = (v == true) end
+						end
+						DraculaState.filteredWeapons = merged
+					end
+				end
+			end
+		end
+	end
+	carregarAmigosEscondidos()
+end
+carregarEstadoDracula()
+
+local Cfg = {
+	ESP = { On = false, Box = true, Nome = true, Dist = true, HP = true, Tracer = true, Thickness = 2, Opacity = 80 },
+	Aim = { On = false, ShowFov = true, Parte = "Cabeça", FOV = 150, Smooth = 0.25, WallCheck = true, TeamCheck = false, FriendCheck = false },
+	Extras = {
+		InfAmmo = false, FastReload = false, VTSilent = false, VTTarget = "Cabeça", VTWallCheck = false,
+		Spin = false, SpinVel = 360, Fullbright = false, NickFalso = false,
+	},
+}
+
+local vtState = { target = nil, controller = nil, original = nil, wrapper = nil }
+
+local function ApplyFullbright(state)
+	Cfg.Extras.Fullbright = state
+	if state then
+		Lighting.Ambient = Color3.fromRGB(178, 178, 178)
+		Lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178)
+		Lighting.Brightness = 3
+	else
+		Lighting.Ambient = Color3.fromRGB(0, 0, 0)
+		Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+		Lighting.Brightness = 1
+	end
+end
+
+local gui, ESP_Gui
+
+-- TOAST
+local toastGui = new("ScreenGui", {
+	Name = "AlezinStore_DraculaToast",
+	ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 1000005,
+}, playerGui)
+local toastBox = new("Frame", {
+	AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -18),
+	Size = UDim2.fromOffset(320, 38), BackgroundColor3 = C.dark, Visible = false,
+}, toastGui)
+corner(toastBox, 8); stroke(toastBox, C.neon, 1.2)
+local toastLbl = label(toastBox, "", 11, C.light, Enum.TextXAlignment.Left, true)
+toastLbl.Position = UDim2.fromOffset(10, 0); toastLbl.Size = UDim2.new(1, -20, 1, 0); toastLbl.TextWrapped = true
+local toastToken = 0
+local function mostrarAviso(texto, duracao)
+	toastToken += 1
+	local myToken = toastToken
+	toastLbl.Text = tostring(texto or "")
+	toastBox.Visible = true
+	task.delay(tonumber(duracao) or 3.5, function()
+		if toastToken == myToken and toastBox.Parent then toastBox.Visible = false end
+	end)
+end
+
+-- HELPERS TELEPORTE / VEÍCULO
+local function isValidVector3(vec)
+	return typeof(vec) == "Vector3"
+		and vec.X == vec.X and vec.Y == vec.Y and vec.Z == vec.Z
+		and math.abs(vec.X) < math.huge and math.abs(vec.Y) < math.huge and math.abs(vec.Z) < math.huge
+end
+
+local function getCharacterParts()
+	local character = LocalPlayer.Character
+	if not character or not character.Parent then return nil, nil, nil end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local rootPart = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not rootPart or not rootPart:IsA("BasePart") then return character, humanoid, nil end
+	return character, humanoid, rootPart
+end
+
+local function getSeatedVehicleContext()
+	local character, humanoid, rootPart = getCharacterParts()
+	if not character or not humanoid or not rootPart then return nil, nil, nil, "Personagem indisponível." end
+	local seatPart = humanoid.SeatPart
+	if not seatPart or not seatPart:IsA("BasePart") or not seatPart.Parent then return nil, nil, nil, "Sente em um veículo." end
+	local current = seatPart.Parent
+	local vehicleModel = nil
+	while current and current ~= Workspace do
+		if current:IsA("Model") then
+			vehicleModel = current
+			if current.PrimaryPart or current:FindFirstChildWhichIsA("VehicleSeat", true) then break end
+		end
+		current = current.Parent
+	end
+	return vehicleModel, seatPart, humanoid, nil
+end
+
+local function zeroVehicleVelocities(vehicleModel, primaryOrSeat)
+	if primaryOrSeat and primaryOrSeat.Parent then
+		pcall(function()
+			primaryOrSeat.AssemblyLinearVelocity = Vector3.zero
+			primaryOrSeat.AssemblyAngularVelocity = Vector3.zero
+		end)
+	end
+	if vehicleModel and vehicleModel.Parent then
+		for _, desc in ipairs(vehicleModel:GetDescendants()) do
+			if desc:IsA("BasePart") then
+				pcall(function()
+					desc.AssemblyLinearVelocity = Vector3.zero
+					desc.AssemblyAngularVelocity = Vector3.zero
+				end)
+			end
+		end
+	end
+end
+
+local function teleportVehicleToPosition(targetPos)
+	if not isValidVector3(targetPos) then return false end
+	local vehicleModel, seatPart, humanoid, errMsg = getSeatedVehicleContext()
+	if errMsg then mostrarAviso(errMsg, 3); return false end
+	local primaryOrSeat = (vehicleModel and vehicleModel.PrimaryPart) or seatPart
+	if not primaryOrSeat or not primaryOrSeat:IsA("BasePart") then return false end
+	local currentPivotCF = (vehicleModel and vehicleModel:GetPivot()) or primaryOrSeat.CFrame
+	local targetCF = CFrame.new(targetPos) * currentPivotCF.Rotation
+	local bv = new("BodyVelocity", { MaxForce = Vector3.new(1e7, 1e7, 1e7), Velocity = Vector3.zero, P = 1e5 }, primaryOrSeat)
+	local bg = new("BodyGyro", { MaxTorque = Vector3.new(1e7, 1e7, 1e7), CFrame = targetCF, P = 1e5, D = 1000 }, primaryOrSeat)
+	local ok = pcall(function()
+		zeroVehicleVelocities(vehicleModel, primaryOrSeat)
+		if vehicleModel and vehicleModel.Parent then vehicleModel:PivotTo(targetCF) else primaryOrSeat.CFrame = targetCF end
+		zeroVehicleVelocities(vehicleModel, primaryOrSeat)
+		if humanoid and seatPart and humanoid.SeatPart ~= seatPart then
+			local weld = seatPart:FindFirstChild("SeatWeld")
+			if weld and weld:IsA("Weld") and weld.Part1 and LocalPlayer.Character and weld.Part1:IsDescendantOf(LocalPlayer.Character) then
+				weld.Enabled = true
+			end
+		end
+	end)
+	task.wait(0.15)
+	pcall(function()
+		zeroVehicleVelocities(vehicleModel, primaryOrSeat)
+		if bv and bv.Parent then bv:Destroy() end
+		if bg and bg.Parent then bg:Destroy() end
+	end)
+	return ok
+end
+
+local function teleportCharacterToPosition(targetPos)
+	if not isValidVector3(targetPos) then return false end
+	local character, humanoid, rootPart = getCharacterParts()
+	if not character or not humanoid or not rootPart then return false end
+	local _, seatPart = getSeatedVehicleContext()
+	local isInCar = (seatPart ~= nil) or (humanoid.SeatPart ~= nil)
+	if not isInCar then humanoid.Sit = true; task.wait(0.1) end
+	local ok = pcall(function() rootPart.CFrame = CFrame.new(targetPos) * rootPart.CFrame.Rotation end)
+	if not isInCar then task.wait(0.1); humanoid.Sit = false end
+	return ok
+end
+
+local function teleportCharacterDropToGround(targetPos, dropHeight)
+	if not isValidVector3(targetPos) then return false end
+	local elevatedPos = Vector3.new(targetPos.X, targetPos.Y + (tonumber(dropHeight) or 4.5), targetPos.Z)
+	local character, humanoid, rootPart = getCharacterParts()
+	if not character or not humanoid or not rootPart then return false end
+	local _, seatPart = getSeatedVehicleContext()
+	local isInCar = (seatPart ~= nil) or (humanoid.SeatPart ~= nil)
+	if not isInCar then humanoid.Sit = true; task.wait(0.1) end
+	local ok = pcall(function()
+		rootPart.AssemblyLinearVelocity = Vector3.zero
+		rootPart.AssemblyAngularVelocity = Vector3.zero
+		rootPart.CFrame = CFrame.new(elevatedPos) * rootPart.CFrame.Rotation
+	end)
+	if not isInCar then task.wait(0.1); humanoid.Sit = false end
+	return ok
+end
+
+-- WALKSPEED COMPARTILHADO
+local sharedWalkspeedValue = tonumber(DraculaState.walkspeedValue) or 26
+local sharedWalkspeedEnabled = (DraculaState.walkspeedEnabled == true)
+local tratamentoSpeedOverrideActive = false
+local tratamentoSpeedOverrideValue = 29
+local walkspeedLoopConn = nil
+
+local function getEffectiveWalkspeed()
+	if tratamentoSpeedOverrideActive then return tratamentoSpeedOverrideValue end
+	if sharedWalkspeedEnabled then return tonumber(sharedWalkspeedValue) or 16 end
+	return nil
+end
+
+local function applyEffectiveWalkspeedNow()
+	local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	local targetSpeed = getEffectiveWalkspeed()
+	hum.WalkSpeed = targetSpeed or 16
+end
+
+local function refreshWalkspeedLoop()
+	if walkspeedLoopConn then walkspeedLoopConn:Disconnect(); walkspeedLoopConn = nil end
+	local targetSpeed = getEffectiveWalkspeed()
+	if targetSpeed then
+		applyEffectiveWalkspeedNow()
+		walkspeedLoopConn = RunService.Heartbeat:Connect(function()
+			local currentTarget = getEffectiveWalkspeed()
+			if currentTarget then
+				local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+				if hum and math.abs(hum.WalkSpeed - currentTarget) > 0.05 then
+					hum.WalkSpeed = currentTarget
+				end
+			end
+		end)
+	else
+		applyEffectiveWalkspeedNow()
+	end
+end
+
+LP.CharacterAdded:Connect(function(char)
+	local hum = char:WaitForChild("Humanoid", 5)
+	if hum then task.defer(refreshWalkspeedLoop) end
 end)
 
--- =========================
--- CONFIGURAÇÃO
--- =========================
+-- NICK FALSO
+local modifiedTexts = {}
+local function escapePattern(str) return str:gsub("([^%w])", "%%%1") end
+local function substituirNickNoTexto(texto)
+	if not texto or type(texto) ~= "string" or texto == "" then return texto end
+	local resultado = texto
+	if LP.Name and #LP.Name > 0 then resultado = resultado:gsub(escapePattern(LP.Name), NOME_CAMUFLADO) end
+	if LP.DisplayName and #LP.DisplayName > 0 and LP.DisplayName ~= LP.Name then
+		resultado = resultado:gsub(escapePattern(LP.DisplayName), NOME_CAMUFLADO)
+	end
+	return resultado
+end
+local function contemNomeDoJogador(texto)
+	if not texto or type(texto) ~= "string" or texto == "" then return false end
+	if LP.Name and #LP.Name > 0 and string.find(texto, LP.Name, 1, true) then return true end
+	if LP.DisplayName and #LP.DisplayName > 0 and LP.DisplayName ~= LP.Name and string.find(texto, LP.DisplayName, 1, true) then return true end
+	return false
+end
+local function processarTexto(obj)
+	if not obj or not obj.Parent then return end
+	if gui and obj:IsDescendantOf(gui) then return end
+	if ESP_Gui and obj:IsDescendantOf(ESP_Gui) then return end
+	if not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
+	local ok, txt = pcall(function() return obj.Text end)
+	if not ok or type(txt) ~= "string" or txt == "" then return end
+	if Cfg.Extras.NickFalso then
+		if contemNomeDoJogador(txt) then
+			local novo = substituirNickNoTexto(txt)
+			if novo ~= txt then
+				modifiedTexts[obj] = { orig = txt, fake = novo }
+				pcall(function() obj.Text = novo end)
+			end
+		end
+	else
+		local info = modifiedTexts[obj]
+		if info then
+			if txt == info.fake then pcall(function() obj.Text = info.orig end) end
+			modifiedTexts[obj] = nil
+		end
+	end
+end
+local function processarContainer(container)
+	if not container then return end
+	pcall(function() for _, obj in ipairs(container:GetDescendants()) do processarTexto(obj) end end)
+end
+local function AplicarNickFalso()
+	local char = LP.Character
+	if char then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then pcall(function() hum.DisplayName = Cfg.Extras.NickFalso and NOME_CAMUFLADO or LP.DisplayName end) end
+		processarContainer(char)
+	end
+	processarContainer(playerGui)
+end
+task.spawn(function()
+	while true do
+		task.wait(0.35)
+		if Cfg.Extras.NickFalso then pcall(AplicarNickFalso) end
+	end
+end)
+LP.CharacterAdded:Connect(function() task.wait(0.5); if Cfg.Extras.NickFalso then pcall(AplicarNickFalso) end end)
 
-Rayfield:LoadConfiguration()  
+-- AMIGOS
+local friendCache = {}
+local FRIEND_CACHE_TIME = 10
+local function IsPlayerFriend(p)
+	if not p then return false end
+	local c = friendCache[p.UserId]
+	if c and (tick() - c.t) < FRIEND_CACHE_TIME then return c.r end
+	local ok, result = pcall(function() return LP:IsFriendsWith(p.UserId) end)
+	local isFriend = ok and result == true
+	friendCache[p.UserId] = { r = isFriend, t = tick() }
+	return isFriend
+end
+local function clearFriendCache() friendCache = {} end
+
+-- TEAM CHECK UNIVERSAL - SINTONIA RP (LISTA COMPLETA)
+local TEAM_KEYWORDS = {
+	{pattern = "policia rodoviaria federal", team = "policia_rodoviaria_federal"},
+	{pattern = "rodoviaria federal", team = "policia_rodoviaria_federal"},
+	{pattern = "guarda civil municipal", team = "gcm"},
+	{pattern = "policia rodoviaria", team = "policia_rodoviaria"},
+	{pattern = "policia militar", team = "policia_militar"},
+	{pattern = "policia civil", team = "policia_civil"},
+	{pattern = "bope do beco", team = "bope"},
+	{pattern = "rodoviaria", team = "policia_rodoviaria"},
+	{pattern = "choque", team = "choque"},
+	{pattern = "policia", team = "policia"},
+	{pattern = "militar", team = "policia_militar"},
+	{pattern = "bope", team = "bope"},
+	{pattern = "gati", team = "gati"},
+	{pattern = "rota", team = "rota"},
+	{pattern = "gcm", team = "gcm"},
+	{pattern = "prf", team = "policia_rodoviaria_federal"},
+	{pattern = "pm", team = "policia_militar"},
+	{pattern = "pc", team = "policia_civil"},
+	{pattern = "turquia", team = "turquia"},
+	{pattern = "coreia", team = "coreia"},
+	{pattern = "franca", team = "franca"},
+	{pattern = "criminoso", team = "criminoso"},
+	{pattern = "bandido", team = "criminoso"},
+	{pattern = "milicia", team = "milicia"},
+	{pattern = "traficante", team = "traficante"},
+	{pattern = "sintoniafood", team = "sintoniafood"},
+	{pattern = "sintonia food", team = "sintoniafood"},
+	{pattern = "sintonia_food", team = "sintoniafood"},
+	{pattern = "sintonia-food", team = "sintoniafood"},
+	{pattern = "caminhoneiro", team = "caminhoneiro"},
+	{pattern = "mecanico", team = "mecanico"},
+	{pattern = "mecanica", team = "mecanico"},
+	{pattern = "medico", team = "medico"},
+	{pattern = "medica", team = "medico"},
+	{pattern = "lixeiro", team = "lixeiro"},
+	{pattern = "gari", team = "lixeiro"},
+	{pattern = "civil", team = "civil"},
+}
+
+local function normalize(str)
+	if not str then return "" end
+	str = string.lower(tostring(str))
+	str = str:gsub("á", "a"):gsub("à", "a"):gsub("ã", "a"):gsub("â", "a"):gsub("ä", "a")
+	str = str:gsub("é", "e"):gsub("è", "e"):gsub("ê", "e"):gsub("ë", "e")
+	str = str:gsub("í", "i"):gsub("ì", "i"):gsub("î", "i"):gsub("ï", "i")
+	str = str:gsub("ó", "o"):gsub("ò", "o"):gsub("õ", "o"):gsub("ô", "o"):gsub("ö", "o")
+	str = str:gsub("ú", "u"):gsub("ù", "u"):gsub("û", "u"):gsub("ü", "u")
+	str = str:gsub("ç", "c"):gsub("ñ", "n")
+	return str
+end
+
+local function isAlphaNum(c) return c and c ~= "" and c:match("[a-zA-Z0-9]") ~= nil end
+
+local function matchTeamWord(str, pattern)
+	if not str or not pattern or str == "" or pattern == "" then return false end
+	if #pattern >= 5 then return str:find(pattern, 1, true) ~= nil end
+	local s = 1
+	while true do
+		local i = str:find(pattern, s, true)
+		if not i then return false end
+		local before = i > 1 and str:sub(i - 1, i - 1) or " "
+		local after = str:sub(i + #pattern, i + #pattern) or " "
+		if not isAlphaNum(before) and not isAlphaNum(after) then return true end
+		s = i + 1
+	end
+end
+
+local function detectTeamInString(str)
+	if not str or str == "" then return nil end
+	local norm = normalize(str)
+	for _, kw in ipairs(TEAM_KEYWORDS) do
+		if matchTeamWord(norm, kw.pattern) then return kw.team end
+	end
+	return nil
+end
+
+local teamCache = {}
+local TEAM_CACHE_TIME = 2
+local function clearTeamCache() teamCache = {} end
+
+local function GetPlayerTeamId(p)
+	if not p then return nil end
+	local cached = teamCache[p]
+	if cached and (tick() - cached.t) < TEAM_CACHE_TIME then return cached.v end
+	local detected = nil
+	local ok, team = pcall(function() return p.Team end)
+	if ok and team then detected = "team:" .. (detectTeamInString(tostring(team)) or normalize(tostring(team))) end
+	if not detected then
+		local ok2, attrs = pcall(function() return p:GetAttributes() end)
+		if ok2 and attrs then
+			for attrName, v in pairs(attrs) do
+				if v ~= nil and v ~= "" and (type(v) == "string" or type(v) == "number") then
+					local t = detectTeamInString(tostring(v))
+					if t then detected = "pattr:" .. tostring(attrName) .. ":" .. t; break end
+				end
+			end
+		end
+	end
+	if not detected and p.Character then
+		local ok3, attrs = pcall(function() return p.Character:GetAttributes() end)
+		if ok3 and attrs then
+			for attrName, v in pairs(attrs) do
+				if v ~= nil and v ~= "" and (type(v) == "string" or type(v) == "number") then
+					local t = detectTeamInString(tostring(v))
+					if t then detected = "cattr:" .. tostring(attrName) .. ":" .. t; break end
+				end
+			end
+		end
+	end
+	if not detected and p.Character then
+		local t = detectTeamInString(p.Character.Name)
+		if t then detected = "cname:" .. t end
+	end
+	if not detected and p.Character then
+		local hum = p.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			local t = detectTeamInString(hum.DisplayName or "")
+			if t then detected = "humdn:" .. t end
+		end
+	end
+	if not detected and p.Character then
+		local ok6, found = pcall(function()
+			for _, desc in ipairs(p.Character:GetDescendants()) do
+				if desc:IsA("TextLabel") then
+					local t = detectTeamInString(desc.Text or "")
+					if t then return t end
+				end
+			end
+			return nil
+		end)
+		if ok6 and found then detected = "overhead:" .. found end
+	end
+	if not detected then
+		local t = detectTeamInString((p.DisplayName or "") .. " " .. (p.Name or ""))
+		if t then detected = "pname:" .. t end
+	end
+	if not detected then
+		for _, c in ipairs(p:GetChildren()) do
+			if c:IsA("StringValue") then
+				local t = detectTeamInString(c.Value) or detectTeamInString(c.Name)
+				if t then detected = "child:" .. c.Name .. ":" .. t; break end
+			elseif c:IsA("Folder") or c:IsA("Configuration") then
+				local t = detectTeamInString(c.Name)
+				if t then detected = "childname:" .. c.Name .. ":" .. t; break end
+				for _, cc in ipairs(c:GetChildren()) do
+					if cc:IsA("StringValue") then
+						local tv = detectTeamInString(cc.Value)
+						if tv then detected = "childval:" .. c.Name .. "." .. cc.Name .. ":" .. tv; break end
+					end
+				end
+				if detected then break end
+			end
+		end
+	end
+	teamCache[p] = { v = detected, t = tick() }
+	return detected
+end
+
+local function IsSameTeam(p)
+	if not p or p == LP then return false end
+	local myTeam = GetPlayerTeamId(LP)
+	local theirTeam = GetPlayerTeamId(p)
+	if not myTeam or not theirTeam then return false end
+	return myTeam == theirTeam
+end
+
+local function DebugTeams()
+	print("[ALEZINSTORE] MEU TIME:", tostring(GetPlayerTeamId(LP)), "| Team:", tostring(LP.Team))
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP then
+			print(p.Name, "| Team:", tostring(GetPlayerTeamId(p)), "| Amigo:", tostring(IsPlayerFriend(p)))
+		end
+	end
+end
+
+-- CRIAR GUI
+local function CreateSafeGui(name, order, noInsets)
+	local g = Instance.new("ScreenGui")
+	g.Name = name; g.ResetOnSpawn = false; g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; g.IgnoreGuiInset = true
+	if noInsets then pcall(function() g.ScreenInsets = Enum.ScreenInsets.None end) end
+	pcall(function() g.DisplayOrder = order or 1000000 end)
+	pcall(function()
+		if syn and syn.protect_gui then syn.protect_gui(g); g.Parent = playerGui
+		elseif gethui then g.Parent = gethui()
+		else g.Parent = playerGui end
+	end)
+	if not g.Parent then g.Parent = playerGui end
+	return g
+end
+
+gui = CreateSafeGui("AlezinStoreUI", 1000000, true)
+
+local win = new("Frame", {
+	Name = "Window", Size = UDim2.fromOffset(760, 440), Position = UDim2.fromScale(0.5, 0.5),
+	AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.bg, BackgroundTransparency = 0.4,
+}, gui)
+corner(win, 12); stroke(win, C.neon, 2)
+
+new("UIScale", { Scale = 0.78 }, win)
+new("ImageLabel", {
+	Name = "Fundo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = BG_IMAGE,
+	ImageColor3 = C.light, ImageTransparency = BG_TRANSPARENCY, ScaleType = Enum.ScaleType.Crop, ZIndex = 0,
+}, win)
+
+local top = new("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = C.panel, BackgroundTransparency = 0.3 }, win)
+corner(top, 12)
+new("Frame", { Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -12), BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, top)
+
+local title = label(top, "", 22, C.neon, nil, true)
+title.RichText = true
+title.Text = 'Alezin<font color="rgb(210,130,255)">Store</font>'
+title.Size = UDim2.new(0, 320, 1, 0); title.Position = UDim2.fromOffset(18, 0)
+
+local minBtn = new("TextButton", {
+	Size = UDim2.fromOffset(44, 30), Position = UDim2.new(1, -56, 0.5, -15),
+	BackgroundColor3 = C.light, Text = "-", TextColor3 = C.dark, TextSize = 24, Font = Enum.Font.GothamBold, AutoButtonColor = false,
+}, top)
+corner(minBtn, 8)
+
+local body = new("Frame", { Name = "Body", Size = UDim2.new(1, 0, 1, -46), Position = UDim2.fromOffset(0, 46), BackgroundTransparency = 1 }, win)
+
+local side = new("ScrollingFrame", {
+	Size = UDim2.new(0, 148, 1, -20), Position = UDim2.fromOffset(10, 10),
+	BackgroundColor3 = C.panel, BackgroundTransparency = 0.4, BorderSizePixel = 0,
+	ScrollBarThickness = 2, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+}, body)
+corner(side, 10); stroke(side)
+new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, side)
+new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, side)
+
+local pagesHolder = new("Frame", { Size = UDim2.new(1, -178, 1, -20), Position = UDim2.fromOffset(168, 10), BackgroundTransparency = 1 }, body)
+
+local pages, tabs = {}, {}
+local function selectTab(name)
+	for n, pg in pairs(pages) do pg.Visible = (n == name) end
+	for n, b in pairs(tabs) do
+		local on = (n == name)
+		TweenService:Create(b, TweenInfo.new(0.15), {
+			BackgroundColor3 = on and C.light or C.row,
+			TextColor3 = on and C.dark or C.light,
+		}):Play()
+	end
+end
+
+local function makeTab(name, order)
+	local b = new("TextButton", {
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = C.row, BackgroundTransparency = 0.2,
+		Text = string.upper(name), TextColor3 = C.light, TextSize = 12, Font = Enum.Font.GothamBold,
+		AutoButtonColor = false, LayoutOrder = order,
+	}, side)
+	corner(b, 8)
+	tabs[name] = b
+	b.MouseButton1Click:Connect(function() selectTab(name) end)
+	local pg = new("Frame", { Name = name, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, pagesHolder)
+	pages[name] = pg
+	return pg
+end
+
+local function makeCard(parent, titleText, col, row, widthScale, heightScale)
+	widthScale = widthScale or 0.5
+	heightScale = heightScale or 0.5
+	local card = new("Frame", {
+		Size = UDim2.new(widthScale, -5, heightScale, -5),
+		Position = UDim2.new(col * widthScale, col == 1 and 5 or 0, row * heightScale, row == 1 and 5 or 0),
+		BackgroundColor3 = C.panel, BackgroundTransparency = 0.4,
+	}, parent)
+	corner(card, 10); stroke(card)
+	local head = new("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = C.head, BackgroundTransparency = 0.3 }, card)
+	corner(head, 10)
+	local t = label(head, string.upper(titleText), 12, C.light, nil, true)
+	t.Size = UDim2.new(1, -24, 1, 0); t.Position = UDim2.fromOffset(12, 0)
+	local list = new("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 1, -28), Position = UDim2.fromOffset(0, 28),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
+		CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	}, card)
+	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+	new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 6) }, list)
+	return card, list, head
+end
+
+local function makeToggleButton(parent, default, onChange, pos)
+	local pill = new("TextButton", {
+		Size = UDim2.fromOffset(40, 20), Position = pos or UDim2.new(1, -40, 0.5, -10),
+		Text = "", AutoButtonColor = false, BackgroundColor3 = default and C.light or C.dark,
+	}, parent)
+	corner(pill, 10)
+	local st = stroke(pill, default and C.light or C.line, 1.5)
+	local knob = new("Frame", {
+		Size = UDim2.fromOffset(14, 14), Position = default and UDim2.fromOffset(23, 3) or UDim2.fromOffset(3, 3),
+		BackgroundColor3 = default and C.dark or C.gray,
+	}, pill)
+	corner(knob, 7)
+	local value = default
+	local function set(v, silent)
+		value = (v == true)
+		TweenService:Create(pill, TweenInfo.new(0.15), { BackgroundColor3 = value and C.light or C.dark }):Play()
+		TweenService:Create(knob, TweenInfo.new(0.15), {
+			Position = value and UDim2.fromOffset(23, 3) or UDim2.fromOffset(3, 3),
+			BackgroundColor3 = value and C.dark or C.gray,
+		}):Play()
+		st.Color = value and C.light or C.line
+		if not silent and onChange then onChange(value) end
+	end
+	pill.MouseButton1Click:Connect(function() set(not value) end)
+	return set
+end
+
+local function addToggle(list, name, default, order)
+	local row = new("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.row, BackgroundTransparency = 0.3, LayoutOrder = order or 0 }, list)
+	corner(row, 8)
+	local l = label(row, name, 12, C.light); l.Size = UDim2.new(1, -66, 1, 0); l.Position = UDim2.fromOffset(8, 0)
+	State[name] = default
+	local setter = makeToggleButton(row, default, function(v) fire(name, v) end, UDim2.new(1, -46, 0.5, -10))
+	return setter, row
+end
+
+local function addSlider(list, name, min, max, default, order)
+	local row = new("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.row, BackgroundTransparency = 0.3, LayoutOrder = order or 0 }, list)
+	corner(row, 8)
+	local l = label(row, name, 11, C.light); l.Size = UDim2.new(0, 86, 1, 0); l.Position = UDim2.fromOffset(8, 0); l.TextTruncate = Enum.TextTruncate.AtEnd
+	local track = new("Frame", { Size = UDim2.new(1, -138, 0, 4), Position = UDim2.new(0, 92, 0.5, -2), BackgroundColor3 = Color3.fromRGB(60, 60, 60) }, row)
+	corner(track, 2)
+	local fill = new("Frame", { BackgroundColor3 = C.light, Size = UDim2.fromScale(0, 1) }, track); corner(fill, 2)
+	local knob = new("Frame", { Size = UDim2.fromOffset(12, 12), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = C.light }, track)
+	corner(knob, 6); stroke(knob, C.dark, 1)
+	local box = label(row, tostring(default), 11, C.light, Enum.TextXAlignment.Center, true)
+	box.Size = UDim2.fromOffset(40, 18); box.Position = UDim2.new(1, -46, 0.5, -9)
+	box.BackgroundTransparency = 0; box.BackgroundColor3 = C.dark; corner(box, 4); stroke(box, C.line, 1)
+	local function setFrom(alpha, silent)
+		alpha = math.clamp(alpha, 0, 1)
+		local v = math.floor(min + (max - min) * alpha + 0.5)
+		fill.Size = UDim2.fromScale(alpha, 1); knob.Position = UDim2.fromScale(alpha, 0.5)
+		box.Text = tostring(v)
+		if not silent then fire(name, v) end
+	end
+	State[name] = default
+	setFrom((default - min) / math.max(max - min, 0.0001), true)
+	local dragging = false
+	local function update(x) setFrom((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1)) end
+	track.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = true; update(i.Position.X) end end)
+	UIS.InputChanged:Connect(function(i) if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then update(i.Position.X) end end)
+	UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end end)
+end
+
+local function addCycle(list, name, options, default, order)
+	local row = new("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.row, BackgroundTransparency = 0.3, LayoutOrder = order or 0 }, list)
+	corner(row, 8)
+	local l = label(row, name, 12, C.light); l.Size = UDim2.new(0.5, 0, 1, 0); l.Position = UDim2.fromOffset(8, 0)
+	local btn = new("TextButton", {
+		Size = UDim2.new(0, 72, 1, -6), Position = UDim2.new(1, -78, 0.5, -12),
+		BackgroundColor3 = C.dark, Text = default, TextColor3 = C.light, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false,
+	}, row)
+	corner(btn, 5); stroke(btn, C.line, 1)
+	local index = 1
+	for i, v in ipairs(options) do if v == default then index = i end end
+	State[name] = options[index]
+	btn.MouseButton1Click:Connect(function()
+		index = index % #options + 1
+		btn.Text = options[index]
+		fire(name, options[index])
+	end)
+end
+
+local function addActionButton(list, name, btnText, order, onClick)
+	local row = new("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.row, BackgroundTransparency = 0.3, LayoutOrder = order or 0 }, list)
+	corner(row, 8)
+	local l = label(row, name, 12, C.light); l.Size = UDim2.new(1, -106, 1, 0); l.Position = UDim2.fromOffset(8, 0); l.TextTruncate = Enum.TextTruncate.AtEnd
+	local btn = new("TextButton", {
+		Size = UDim2.fromOffset(92, 22), Position = UDim2.new(1, -98, 0.5, -11),
+		BackgroundColor3 = C.neon, Text = btnText or "Executar", TextColor3 = C.light,
+		TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false,
+	}, row)
+	corner(btn, 6)
+	btn.MouseButton1Click:Connect(function() if onClick then onClick() end end)
+	return row, btn, l
+end
+
+-- ABAS
+local pVisual = makeTab("Visual", 1)
+local pAim = makeTab("Aimbot", 2)
+local pPlayer = makeTab("Player", 3)
+local pFarm = makeTab("Farm", 4)
+local pEvent = makeTab("Event", 5)
+local pTeleport = makeTab("Teleport", 6)
+local pTpPlayer = makeTab("TP Player", 7)
+local pDrops = makeTab("Drops", 8)
+local pVehicles = makeTab("Vehicles", 9)
+local pItens = makeTab("Itens", 10)
+local pExtra = makeTab("Extras", 11)
+local pConfig = makeTab("Config", 12)
+
+-- 1. VISUAL
+local _, l1 = makeCard(pVisual, "ESP Visual", 0, 0)
+addToggle(l1, "Ativar ESP", false, 1); Hooks["Ativar ESP"] = function(v) Cfg.ESP.On = v end
+addToggle(l1, "Caixa", true, 2); Hooks["Caixa"] = function(v) Cfg.ESP.Box = v end
+addToggle(l1, "Nome", true, 3); Hooks["Nome"] = function(v) Cfg.ESP.Nome = v end
+
+local _, l2 = makeCard(pVisual, "ESP Extras", 1, 0)
+addToggle(l2, "Distância", true, 1); Hooks["Distância"] = function(v) Cfg.ESP.Dist = v end
+addToggle(l2, "Vida", true, 2); Hooks["Vida"] = function(v) Cfg.ESP.HP = v end
+addToggle(l2, "Tracers", true, 3); Hooks["Tracers"] = function(v) Cfg.ESP.Tracer = v end
+
+local _, l3 = makeCard(pVisual, "Ajustes", 0, 1)
+addSlider(l3, "Espessura", 1, 5, 2, 1); Hooks["Espessura"] = function(v) Cfg.ESP.Thickness = v end
+addSlider(l3, "Opacidade", 0, 100, 80, 2); Hooks["Opacidade"] = function(v) Cfg.ESP.Opacity = v end
+
+local _, lEspDracula = makeCard(pVisual, "Dracula ESP", 1, 1)
+addToggle(lEspDracula, "ESP Player (Dracula)", DraculaState.espPlayer, 1)
+Hooks["ESP Player (Dracula)"] = function(v) DraculaState.espPlayer = v; salvarEstadoDracula() end
+addToggle(lEspDracula, "ESP Nick (Dracula)", DraculaState.espNick, 2)
+Hooks["ESP Nick (Dracula)"] = function(v) DraculaState.espNick = v; salvarEstadoDracula() end
+addToggle(lEspDracula, "Auto Color ESP", DraculaState.autoColorNick, 3)
+Hooks["Auto Color ESP"] = function(v) DraculaState.autoColorNick = v; salvarEstadoDracula() end
+
+-- 2. AIMBOT[cite: 6]
+local _, lAimMain = makeCard(pAim, "Aimbot Suave", 0, 0, 0.5, 1)
+addToggle(lAimMain, "Ativar Aimbot", false, 1); Hooks["Ativar Aimbot"] = function(v) Cfg.Aim.On = v end
+addToggle(lAimMain, "Círculo FOV", true, 2); Hooks["Círculo FOV"] = function(v) Cfg.Aim.ShowFov = v end
+addToggle(lAimMain, "Wall Check", true, 3); Hooks["Wall Check"] = function(v) Cfg.Aim.WallCheck = v end
+addToggle(lAimMain, "Team Check", false, 4)
+Hooks["Team Check"] = function(v)
+	Cfg.Aim.TeamCheck = v
+	clearTeamCache()
+	if v then DebugTeams() end
+end
+addToggle(lAimMain, "Friend Check", false, 5)
+Hooks["Friend Check"] = function(v)
+	Cfg.Aim.FriendCheck = v
+	if v then DebugTeams() else clearFriendCache() end
+end
+
+local _, lAimCfg = makeCard(pAim, "Ajustes Aimbot", 1, 0, 0.5, 1)
+addCycle(lAimCfg, "Parte", { "Cabeça", "Peito", "Pescoço" }, "Cabeça", 1); Hooks["Parte"] = function(v) Cfg.Aim.Parte = v end
+addSlider(lAimCfg, "FOV", 30, 600, 150, 2); Hooks["FOV"] = function(v) Cfg.Aim.FOV = v end
+addSlider(lAimCfg, "Smooth", 1, 100, 25, 3); Hooks["Smooth"] = function(v) Cfg.Aim.Smooth = v / 100 end
+
+-- 3. PLAYER
+local _, lPlayer = makeCard(pPlayer, "Movimento & Utilitários", 0, 0, 1, 1)
+addToggle(lPlayer, "Speed (Dracula)", sharedWalkspeedEnabled, 1)
+Hooks["Speed (Dracula)"] = function(v)
+	sharedWalkspeedEnabled = (v == true)
+	DraculaState.walkspeedEnabled = sharedWalkspeedEnabled
+	refreshWalkspeedLoop()
+	salvarEstadoDracula()
+end
+addSlider(lPlayer, "Velocidade", 16, 31, sharedWalkspeedValue, 2)
+Hooks["Velocidade"] = function(v)
+	sharedWalkspeedValue = math.clamp(tonumber(v) or 16, 16, 31)
+	DraculaState.walkspeedValue = sharedWalkspeedValue
+	refreshWalkspeedLoop()
+	salvarEstadoDracula()
+end
+if sharedWalkspeedEnabled then task.defer(refreshWalkspeedLoop) end
+
+local tpToolEnabled = (DraculaState.tpToolEnabled == true)
+local activeTpTool = nil
+local function removeTpTool()
+	if activeTpTool and activeTpTool.Parent then pcall(function() activeTpTool:Destroy() end) end
+	activeTpTool = nil
+end
+local function createTpTool()
+	removeTpTool()
+	if not tpToolEnabled then return end
+	local bp = LP:FindFirstChildOfClass("Backpack") or LP:WaitForChild("Backpack", 5)
+	if not bp then return end
+	local tool = Instance.new("Tool")
+	tool.Name = "TPTOOl"; tool.RequiresHandle = false; tool.CanBeDropped = false
+	tool.Activated:Connect(function()
+		local m = LP:GetMouse()
+		local pos = m and m.Hit and m.Hit.Position
+		if isValidVector3(pos) then teleportCharacterToPosition(pos) end
+	end)
+	tool.Parent = bp; activeTpTool = tool
+end
+addToggle(lPlayer, "TP Tool", tpToolEnabled, 3)
+Hooks["TP Tool"] = function(v) tpToolEnabled = v; DraculaState.tpToolEnabled = v; salvarEstadoDracula(); if v then createTpTool() else removeTpTool() end end
+if tpToolEnabled then task.defer(createTpTool) end
+
+local autoAcordarEnabled = (DraculaState.autoAcordarEnabled == true)
+addToggle(lPlayer, "Auto Acordar", autoAcordarEnabled, 4)
+Hooks["Auto Acordar"] = function(v) autoAcordarEnabled = v; DraculaState.autoAcordarEnabled = v; salvarEstadoDracula() end
+task.spawn(function()
+	while gui and gui.Parent do
+		if autoAcordarEnabled and LP.Character then
+			local hum = LP.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health <= 0 then
+				for _, desc in ipairs(playerGui:GetDescendants()) do
+					if desc:IsA("GuiButton") and desc.Visible then
+						local t = (desc:IsA("TextButton") and desc.Text:lower()) or desc.Name:lower()
+						if t:find("acordar", 1, true) or t:find("reviver", 1, true) or t:find("levantar", 1, true) then
+							if typeof(firesignal) == "function" then pcall(firesignal, desc.MouseButton1Click) end
+						end
+					end
+				end
+			end
+		end
+		task.wait(0.25)
+	end
+end)
+
+-- 4. FARM
+local _, lFarm = makeCard(pFarm, "Automação Farm", 0, 0, 1, 1)
+local LIXEIRO_COORDS = {
+	Vector3.new(-1217.79, 129.42, -5138.25), Vector3.new(-1219.81, 129.42, -5161.01),
+	Vector3.new(-1253.81, 129.42, -5172.83), Vector3.new(-1264.75, 129.42, -5168.49),
+	Vector3.new(-1300.90, 129.42, -5168.94), Vector3.new(-1307.03, 129.42, -5198.90),
+	Vector3.new(-1343.06, 129.42, -5177.92), Vector3.new(-1343.32, 129.42, -5136.74),
+}
+local farmLixeiroEnabled, farmLixeiroRun = false, 0
+local autoPescarEnabled, autoPescarRun = false, 0
+local function triggerClosestPrompt(maxDist)
+	local _, _, root = getCharacterParts()
+	if not root then return false end
+	local best, bestD = nil, maxDist or 25
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		if obj:IsA("ProximityPrompt") and obj.Enabled then
+			local p = obj.Parent
+			local pos = (p and p:IsA("BasePart") and p.Position) or (p and p:IsA("Attachment") and p.WorldPosition) or (p and p:IsA("Model") and p:GetPivot().Position)
+			if pos then local d = (root.Position - pos).Magnitude; if d <= bestD then bestD = d; best = obj end end
+		end
+	end
+	if not best then return false end
+	if typeof(fireproximityprompt) == "function" then return pcall(fireproximityprompt, best) end
+	return pcall(function() best:InputHoldBegin(); task.wait(0.05); best:InputHoldEnd() end)
+end
+
+addToggle(lFarm, "Farm Lixeiro", false, 1)
+Hooks["Farm Lixeiro"] = function(v)
+	farmLixeiroEnabled = v; farmLixeiroRun += 1; local myRun = farmLixeiroRun
+	if v then
+		task.spawn(function()
+			while farmLixeiroEnabled and farmLixeiroRun == myRun do
+				for _, coord in ipairs(LIXEIRO_COORDS) do
+					if not farmLixeiroEnabled or farmLixeiroRun ~= myRun then return end
+					teleportCharacterToPosition(coord); task.wait(5)
+					for _ = 1, 3 do triggerClosestPrompt(25); task.wait(0.15) end
+				end
+			end
+		end)
+	end
+end
+
+addToggle(lFarm, "Auto Pescar", false, 2)
+Hooks["Auto Pescar"] = function(v)
+	autoPescarEnabled = v; autoPescarRun += 1; local myRun = autoPescarRun
+	if v then
+		task.spawn(function()
+			teleportCharacterToPosition(Vector3.new(-2590.01, 122.34, -3048.39))
+			pcall(function()
+				local ev = ReplicatedStorage:WaitForChild("InventoryRemotes"):WaitForChild("InvActionEvt")
+				ev:InvokeServer("semespacoinv", "Vara", nil, 1)
+			end)
+			while autoPescarEnabled and autoPescarRun == myRun do
+				triggerClosestPrompt(25); task.wait(0.15)
+			end
+		end)
+	end
+end
+
+-- 5. EVENT
+local _, lEvent = makeCard(pEvent, "Eventos Sintonia RP", 0, 0, 1, 1)
+local contrabandoActive, contrabandoLoop, contrabandoRun = false, true, 0
+local candyActive, candyRun = false, 0
+local CONTRABANDO_POS = Vector3.new(-578.35, 122.17, -4282.94)
+local CANDY_PAIRS = {
+	{ localPos = Vector3.new(-362.1, 129.3, -5222.5), hidePos = Vector3.new(-322.2, 122.2, -5265.7) },
+	{ localPos = Vector3.new(-145.9, 129.3, -5208.5), hidePos = Vector3.new(-136.9, 158.2, -5262.0) },
+	{ localPos = Vector3.new(-1473.9, 136.6, -4883.1), hidePos = Vector3.new(-1458.1, 129.4, -4828.1) },
+	{ localPos = Vector3.new(-822.2, 129.3, -3659.4), hidePos = Vector3.new(-790.3, 122.2, -3692.2) },
+	{ localPos = Vector3.new(-794.9, 129.4, -3854.6), hidePos = Vector3.new(-764.7, 151.9, -3855.8) },
+	{ localPos = Vector3.new(-612.3, 131.3, -2645.8), hidePos = Vector3.new(-589.2, 132.2, -2622.8) },
+}
+
+local function getContrabandoRemote()
+	local remotes = ReplicatedStorage:FindFirstChild("InGameRemotes")
+	if remotes then
+		local rem = remotes:FindFirstChild("AbreContrabando")
+		if rem and rem:IsA("RemoteEvent") then return rem end
+	end
+	for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+		if obj:IsA("RemoteEvent") and obj.Name == "AbreContrabando" then return obj end
+	end
+	return nil
+end
+
+local function waitContrabando(seconds, myRun)
+	local elapsed = 0
+	while contrabandoActive and contrabandoRun == myRun and elapsed < seconds do
+		local step = math.min(0.2, seconds - elapsed)
+		task.wait(step)
+		elapsed += step
+	end
+	return contrabandoActive and contrabandoRun == myRun
+end
+
+addToggle(lEvent, "Auto Farm Contrabando", false, 1)
+Hooks["Auto Farm Contrabando"] = function(v)
+	contrabandoActive = (v == true)
+	contrabandoRun += 1
+	local myRun = contrabandoRun
+	if contrabandoActive then
+		task.spawn(function()
+			while contrabandoActive and contrabandoRun == myRun do
+				local _, hum, root = getCharacterParts()
+				if hum and root and hum.Health > 0 then
+					teleportCharacterDropToGround(CONTRABANDO_POS, 2.5)
+					if not waitContrabando(0.6, myRun) then return end
+					local rem = getContrabandoRemote()
+					if rem then
+						pcall(function() rem:FireServer() end)
+						if not waitContrabando(0.5, myRun) then return end
+						pcall(function() rem:FireServer() end)
+					else
+						triggerClosestPrompt(25)
+					end
+				end
+				if not contrabandoLoop then
+					contrabandoActive = false
+					State["Auto Farm Contrabando"] = false
+					break
+				end
+				if not waitContrabando(2, myRun) then return end
+			end
+		end)
+	end
+end
+addToggle(lEvent, "Loop Contrabando", true, 2)
+Hooks["Loop Contrabando"] = function(v) contrabandoLoop = (v == true) end
+
+addToggle(lEvent, "Candy Assaltar", false, 3)
+Hooks["Candy Assaltar"] = function(v)
+	candyActive = v; candyRun += 1; local myRun = candyRun
+	if v then
+		task.spawn(function()
+			while candyActive and candyRun == myRun do
+				for _, pair in ipairs(CANDY_PAIRS) do
+					if not candyActive or candyRun ~= myRun then return end
+					teleportCharacterToPosition(pair.localPos); task.wait(2); triggerClosestPrompt(30); task.wait(0.15); triggerClosestPrompt(30)
+					teleportCharacterToPosition(pair.hidePos); task.wait(9.8)
+					teleportCharacterToPosition(pair.localPos); task.wait(2); triggerClosestPrompt(30); task.wait(0.15); triggerClosestPrompt(30)
+					teleportCharacterToPosition(pair.hidePos); task.wait(15)
+				end
+			end
+		end)
+	end
+end
+
+-- 6. TELEPORT
+local _, lTp = makeCard(pTeleport, "Locais Sintonia RP", 0, 0, 1, 1)
+local TeleportLocations = {
+	{ Name = "Joalheiria", Pos = Vector3.new(-16.99, 122.23, -4169.43) },
+	{ Name = "Cassino", Pos = Vector3.new(-1357.48, 158.20, -3942.72) },
+	{ Name = "Banco central", Pos = Vector3.new(-747.11, 124.10, -2631.18) },
+	{ Name = "Banco", Pos = Vector3.new(11.53, 122.50, -2888.95) },
+	{ Name = "Hospital", Pos = Vector3.new(-431.68, 122.17, -4916.58) },
+	{ Name = "Mercado-Negro", Pos = Vector3.new(-829.32, 129.42, -4619.78) },
+	{ Name = "Garagem da Praça", Pos = Vector3.new(-1025.95, 129.38, -4596.23) },
+	{ Name = "Praça", Pos = Vector3.new(-1058.00, 132.93, -4870.00) },
+	{ Name = "Ammu", Pos = Vector3.new(-780.00, 126.95, -4017.54) },
+	{ Name = "Prefeitura", Pos = Vector3.new(-786.00, 129.44, -4921.00) },
+	{ Name = "Vermelhao", Pos = Vector3.new(-434.00, 129.44, -2844.00) },
+	{ Name = "França", Pos = Vector3.new(-4864.92, 341.48, -6152.11) },
+	{ Name = "Turquia", Pos = Vector3.new(-1831.62, 138.25, -4212.83) },
+	{ Name = "Lojinha", Pos = Vector3.new(-1236.03, 129.48, -4935.36) },
+}
+for i, loc in ipairs(TeleportLocations) do
+	addActionButton(lTp, loc.Name, "TP", i, function() teleportCharacterDropToGround(loc.Pos, 4.5) end)
+end
+
+-- 7. TP PLAYER
+local _, lTpPlr = makeCard(pTpPlayer, "Jogadores no Servidor", 0, 0, 1, 1)
+local function rebuildTpPlayers()
+	for _, child in ipairs(lTpPlr:GetChildren()) do
+		if child:IsA("Frame") then child:Destroy() end
+	end
+	local idx = 1
+	addActionButton(lTpPlr, "Atualizar Lista", "Atualizar", idx, rebuildTpPlayers)
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP then
+			idx += 1
+			addActionButton(lTpPlr, p.Name, "TP", idx, function()
+				local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if not root then mostrarAviso("Erro seu jogo nao rederizou", 3.5); return end
+				teleportCharacterToPosition(root.Position + Vector3.new(0, 1.5, 3))
+			end)
+		end
+	end
+end
+rebuildTpPlayers()
+Players.PlayerAdded:Connect(function() task.delay(0.2, rebuildTpPlayers) end)
+Players.PlayerRemoving:Connect(function() task.delay(0.2, rebuildTpPlayers) end)
+
+-- 8. DROPS
+local _, lDropsMain = makeCard(pDrops, "Coleta de Drops", 0, 0)
+local autoColetaArmas = (DraculaState.autoColetaArmasEnabled == true)
+local coletaFiltradas = (DraculaState.coletarArmasFiltradasEnabled == true)
+addToggle(lDropsMain, "Auto Coleta Armas", autoColetaArmas, 1)
+Hooks["Auto Coleta Armas"] = function(v) autoColetaArmas = v; DraculaState.autoColetaArmasEnabled = v; salvarEstadoDracula() end
+addToggle(lDropsMain, "Coleta Armas Filtradas", coletaFiltradas, 2)
+Hooks["Coleta Armas Filtradas"] = function(v) coletaFiltradas = v; DraculaState.coletarArmasFiltradasEnabled = v; salvarEstadoDracula() end
+
+local _, lDropsFilter = makeCard(pDrops, "Filtro de Armas", 1, 0, 0.5, 1)
+for i, wName in ipairs(WEAPON_FILTER_NAMES) do
+	local def = DraculaState.filteredWeapons[wName] == true
+	addToggle(lDropsFilter, string.upper(wName), def, i)
+	Hooks[string.upper(wName)] = function(v)
+		DraculaState.filteredWeapons[wName] = v
+		DraculaState.hasSavedFilteredWeapons = true
+		salvarEstadoDracula()
+	end
+end
+
+task.spawn(function()
+	while gui and gui.Parent do
+		if autoColetaArmas or coletaFiltradas then
+			local _, _, root = getCharacterParts()
+			if root then
+				for _, obj in ipairs(Workspace:GetDescendants()) do
+					if obj:IsA("ProximityPrompt") and obj.KeyboardKeyCode == Enum.KeyCode.E then
+						local text = (obj.ObjectText .. " " .. obj.ActionText .. " " .. obj.Name):lower()
+						for _, wName in ipairs(WEAPON_FILTER_NAMES) do
+							if text:find(wName, 1, true) then
+								local allowed = autoColetaArmas or (coletaFiltradas and DraculaState.filteredWeapons[wName])
+								if allowed and typeof(fireproximityprompt) == "function" then pcall(fireproximityprompt, obj) end
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+		task.wait(0.35)
+	end
+end)
+
+-- 9. VEHICLES
+local _, lVeh = makeCard(pVehicles, "Veículos Sintonia RP", 0, 0, 1, 1)
+local selectedCarModel = nil
+local isSpectatingCar = false
+
+local function rebuildCarList()
+	for _, child in ipairs(lVeh:GetChildren()) do
+		if child:IsA("Frame") and child.Name == "CarEntry" then child:Destroy() end
+	end
+	local folder = Workspace:FindFirstChild("CarrosSpawnados")
+	if not folder then return end
+	local i = 10
+	for _, car in ipairs(folder:GetChildren()) do
+		i += 1
+		local row = addActionButton(lVeh, car.Name, "Selecionar", i, function()
+			selectedCarModel = car
+			mostrarAviso("Carro selecionado: " .. car.Name, 2.5)
+		end)
+		row.Name = "CarEntry"
+	end
+end
+
+addActionButton(lVeh, "Atualizar Carros", "Scan", 1, rebuildCarList)
+addToggle(lVeh, "Espectar Carro", false, 2)
+Hooks["Espectar Carro"] = function(v)
+	isSpectatingCar = v
+	if not v and Camera and LP.Character then
+		Camera.CameraType = Enum.CameraType.Custom
+		Camera.CameraSubject = LP.Character:FindFirstChildOfClass("Humanoid")
+	end
+end
+addActionButton(lVeh, "TP Carro", "TP", 3, function()
+	if selectedCarModel and selectedCarModel.Parent then
+		teleportCharacterToPosition(selectedCarModel:GetPivot().Position + Vector3.new(0, 3.5, 0))
+	else
+		mostrarAviso("Erro seu jogo nao rederizou", 3.5)
+	end
+end)
+addActionButton(lVeh, "TP Desmanche", "TP", 4, function()
+	teleportVehicleToPosition(Vector3.new(-1957.84, 122.11, -4064.07))
+end)
+rebuildCarList()
+
+task.spawn(function()
+	while gui and gui.Parent do
+		if isSpectatingCar and selectedCarModel and selectedCarModel.Parent and Camera then
+			Camera.CameraType = Enum.CameraType.Custom
+			Camera.CameraSubject = selectedCarModel.PrimaryPart or selectedCarModel:FindFirstChildWhichIsA("BasePart", true)
+		end
+		task.wait(0.5)
+	end
+end)
+
+-- 10. ITENS
+local _, lItens = makeCard(pItens, "Itens & Joias", 0, 0, 1, 1)
+local autoTratamento = (DraculaState.autoTratamentoEnabled == true)
+local autoVendaJoias = (DraculaState.autoVendaJoiasEnabled == true)
+
+addToggle(lItens, "Auto Tratamento", autoTratamento, 1)
+Hooks["Auto Tratamento"] = function(v)
+	autoTratamento = v; DraculaState.autoTratamentoEnabled = v; tratamentoSpeedOverrideActive = v; refreshWalkspeedLoop(); salvarEstadoDracula()
+end
+addToggle(lItens, "Auto Venda Joias", autoVendaJoias, 2)
+Hooks["Auto Venda Joias"] = function(v) autoVendaJoias = v; DraculaState.autoVendaJoiasEnabled = v; salvarEstadoDracula() end
+
+task.spawn(function()
+	while gui and gui.Parent do
+		if autoTratamento then
+			pcall(function()
+				local rem = ReplicatedStorage:FindFirstChild("InGameRemotes") and ReplicatedStorage.InGameRemotes:FindFirstChild("TratamentoRem")
+				if rem then rem:FireServer("ComçarTratamento") end
+			end)
+			task.wait(3)
+			pcall(function()
+				local rem = ReplicatedStorage:FindFirstChild("InGameRemotes") and ReplicatedStorage.InGameRemotes:FindFirstChild("TratamentoRem")
+				if rem then rem:FireServer("FinalizarTratamento") end
+			end)
+			task.wait(1.5)
+		elseif autoVendaJoias then
+			pcall(function()
+				local rem = ReplicatedStorage:FindFirstChild("InGameRemotes") and ReplicatedStorage.InGameRemotes:FindFirstChild("VendaJoias")
+				for _, p in ipairs(Players:GetPlayers()) do
+					if p ~= LP and p.Name ~= NICK_IGNORADO and rem and rem:IsA("RemoteEvent") then
+						rem:FireServer(p, 10); break
+					end
+				end
+			end)
+			task.wait(1.5)
+		else
+			task.wait(0.5)
+		end
+	end
+end)
+
+-- 11. EXTRAS
+local _, l6 = makeCard(pExtra, "Armas", 0, 0)
+addToggle(l6, "Muni Infinita", false, 1); Hooks["Muni Infinita"] = function(v) Cfg.Extras.InfAmmo = v end
+addToggle(l6, "Recarga Rápida", false, 2); Hooks["Recarga Rápida"] = function(v) Cfg.Extras.FastReload = v end
+
+local _, lSilent = makeCard(pExtra, "Silent Aim", 1, 0)
+addToggle(lSilent, "Ativar Silent", false, 1)
+Hooks["Ativar Silent"] = function(state)
+	Cfg.Extras.VTSilent = state
+	if state then
+		pcall(function()
+			local sys = ReplicatedStorage:WaitForChild("Stuff", 5)
+			local guns = sys and sys:WaitForChild("GunSys", 5)
+			local framework = guns and guns:WaitForChild("Framework", 5)
+			local scriptObj = framework and framework:WaitForChild("WeaponRaycastController", 5)
+			if not scriptObj then error("Raycast não achado") end
+			local controller = require(scriptObj)
+			local original = controller.RaycastaGun
+			local wrapper = function(self, ...)
+				local partHit, hitPos, hitNorm, shotDir = original(self, ...)
+				if not Cfg.Extras.VTSilent or not vtState.target or not vtState.target.Parent then return partHit, hitPos, hitNorm, shotDir end
+				if self.Character ~= LP.Character then return partHit, hitPos, hitNorm, shotDir end
+				local camera = self.Camera or Workspace.CurrentCamera
+				if not camera then return partHit, hitPos, hitNorm, shotDir end
+				local vec = vtState.target.Position - camera.Focus.Position
+				if vec.Magnitude < 1 or vec.Magnitude > 1000 then return partHit, hitPos, hitNorm, shotDir end
+				local hum = vtState.target.Parent:FindFirstChildOfClass("Humanoid")
+				if not hum or hum.Health <= 0 then return partHit, hitPos, hitNorm, shotDir end
+				local aim = vec.Unit
+				return vtState.target, vtState.target.Position, -aim, aim
+			end
+			controller.RaycastaGun = wrapper
+			vtState.controller, vtState.original, vtState.wrapper = controller, original, wrapper
+			local env = getgenv and getgenv() or _G
+			env.AlezinSilentHook = { controller = controller, original = original, wrapper = wrapper }
+		end)
+	else
+		if vtState.controller and vtState.original then
+			pcall(function() vtState.controller.RaycastaGun = vtState.original end)
+		end
+		local env = getgenv and getgenv() or _G
+		if env.AlezinSilentHook then env.AlezinSilentHook = nil end
+		vtState.controller, vtState.original, vtState.wrapper, vtState.target = nil, nil, nil, nil
+	end
+end
+addCycle(lSilent, "Alvo", { "Cabeça", "Corpo" }, "Cabeça", 2); Hooks["Alvo"] = function(v) Cfg.Extras.VTTarget = v end
+
+local _, l7 = makeCard(pExtra, "Ghost Tiro & Amigos", 0, 1)
+local savedParts, ghostConn = {}, nil
+local ALLOWED_WEAPONS = {
+	G3 = true, PT = true, PTNINJA = true, FUZILNINJA = true, RPG = true, HKNATALINA = true,
+	PTNATALINA = true, PTPASCOA = true, ARMAPDSECRETA = true, FUZIL = true, UZI = true, USPS = true,
+	SUBMETRALHADORA = true, OITAO = true, GLOCK = true, AK47 = true, FAL = true, PTDRAGON = true,
+	PTNK = true, BARRET = true, FUZILPHANTOM = true, FUZILTROVAO = true, FUZILHOLLOW = true, PTNEON = true,
+}
+local function hasAllowedWeaponEquipped()
+	local char = LP.Character
+	if not char then return false end
+	for _, child in ipairs(char:GetChildren()) do
+		if child:IsA("Tool") and ALLOWED_WEAPONS[string.upper(child.Name)] then return true end
+	end
+	return false
+end
+local function restoreGhostParts()
+	for part, orig in pairs(savedParts) do
+		if part and part.Parent then part.CanCollide = orig.CanCollide; part.CanQuery = orig.CanQuery end
+	end
+	table.clear(savedParts)
+end
+local function setGhostTiroEnabled(v)
+	ghostTiroEnabled = (v == true)
+	DraculaState.ghostTiroEnabled = ghostTiroEnabled
+	salvarEstadoDracula()
+	if ghostConn then ghostConn:Disconnect(); ghostConn = nil end
+	if not ghostTiroEnabled then restoreGhostParts(); return end
+	ghostConn = RunService.Heartbeat:Connect(function()
+		if not hasAllowedWeaponEquipped() then restoreGhostParts(); return end
+		local _, _, root = getCharacterParts()
+		if not root or not Camera then return end
+		local dir = Camera.CFrame.LookVector.Unit
+		local boxCF = CFrame.lookAt(root.Position + Vector3.new(0, 2, 0) + dir * 300, root.Position + Vector3.new(0, 2, 0) + dir * 301)
+		local params = OverlapParams.new(); params.FilterType = Enum.RaycastFilterType.Exclude
+		local ignore = {}
+		for _, p in ipairs(Players:GetPlayers()) do if p.Character then table.insert(ignore, p.Character) end end
+		params.FilterDescendantsInstances = ignore
+		local seen = {}
+		for _, part in ipairs(Workspace:GetPartBoundsInBox(boxCF, Vector3.new(259, 259, 600), params)) do
+			if part:IsA("BasePart") and not part:IsA("Terrain") and part.Position.Y > root.Position.Y - 2 then
+				seen[part] = true
+				if not savedParts[part] then savedParts[part] = { CanCollide = part.CanCollide, CanQuery = part.CanQuery } end
+				part.CanCollide = false; part.CanQuery = false
+			end
+		end
+		for part, orig in pairs(savedParts) do
+			if not seen[part] and part.Parent then part.CanCollide = orig.CanCollide; part.CanQuery = orig.CanQuery; savedParts[part] = nil end
+		end
+	end)
+end
+addToggle(l7, "Ghost Tiro", ghostTiroEnabled, 1)
+Hooks["Ghost Tiro"] = setGhostTiroEnabled
+if ghostTiroEnabled then task.defer(setGhostTiroEnabled, true) end
+
+addActionButton(l7, "Ocultar amigos (Auto)", "Aplicar", 2, function()
+	local added = 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP and IsPlayerFriend(p) then
+			DraculaState.hiddenFriends[tostring(p.UserId)] = true
+			added += 1
+		end
+	end
+	salvarAmigosEscondidos()
+	mostrarAviso("Amigos salvos: " .. added, 3)
+end)
+
+local _, l8 = makeCard(pExtra, "Movimento (Spin)", 1, 1)
+addToggle(l8, "Girar Boneco", false, 1); Hooks["Girar Boneco"] = function(v) Cfg.Extras.Spin = v end
+addSlider(l8, "Vel. Giro", 45, 3600, 360, 2); Hooks["Vel. Giro"] = function(v) Cfg.Extras.SpinVel = v end
+
+-- 12. CONFIG
+local _, l10 = makeCard(pConfig, "Sistema", 0, 0, 1, 1)
+addToggle(l10, "Fullbright", false, 1); Hooks["Fullbright"] = ApplyFullbright
+addToggle(l10, "Travar Bolinha", false, 2); Hooks["Travar Bolinha"] = function(v) FloatLocked = v end
+addToggle(l10, "Nick Falso", false, 3)
+Hooks["Nick Falso"] = function(v)
+	Cfg.Extras.NickFalso = v
+	if not v then
+		for obj, info in pairs(modifiedTexts) do
+			pcall(function() if obj and obj.Parent and obj.Text == info.fake then obj.Text = info.orig end end)
+		end
+		modifiedTexts = {}
+		local char = LP.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then pcall(function() hum.DisplayName = LP.DisplayName end) end
+	else
+		pcall(AplicarNickFalso)
+	end
+end
+
+local destroyRow = new("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.row, BackgroundTransparency = 0.3, LayoutOrder = 4 }, l10)
+corner(destroyRow, 8)
+local destroyBtn = new("TextButton", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "Destruir Painel", TextColor3 = C.red, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = false }, destroyRow)
+
+selectTab("Visual")
+
+-- BOLINHA PERSISTENTE
+local savedFloatPos = UDim2.new(0, 15, 0, 75)
+local floatBtn = new("ImageButton", {
+	Name = "FloatBolinha", Size = UDim2.fromOffset(50, 50), Position = savedFloatPos,
+	BackgroundColor3 = C.bg, BackgroundTransparency = 0.2, Image = BG_IMAGE, ScaleType = Enum.ScaleType.Crop,
+	Visible = false, AutoButtonColor = false, Active = true, ZIndex = 100,
+}, gui)
+corner(floatBtn, 100); stroke(floatBtn, C.neon, 2)
+
+local fDragging, fMoved, fStartPos, fStartInputPos, fInputType = false, false, nil, nil, nil
+local function UpdateDragPos(input)
+	if not fDragging then return end
+	if fInputType == Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.Touch then return end
+	if fInputType == Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+	local delta = input.Position - fStartInputPos
+	local threshold = (fInputType == Enum.UserInputType.Touch) and 8 or 4
+	if delta.Magnitude > threshold then fMoved = true end
+	if fMoved and not FloatLocked and Camera then
+		local vp = Camera.ViewportSize
+		local nx = math.clamp(fStartPos.X.Offset + delta.X, 0, math.max(0, vp.X - floatBtn.AbsoluteSize.X))
+		local ny = math.clamp(fStartPos.Y.Offset + delta.Y, 0, math.max(0, vp.Y - floatBtn.AbsoluteSize.Y))
+		floatBtn.Position = UDim2.fromOffset(nx, ny)
+	end
+end
+floatBtn.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		fDragging = true; fMoved = false; fStartInputPos = input.Position; fStartPos = floatBtn.Position; fInputType = input.UserInputType
+	end
+end)
+floatBtn.InputChanged:Connect(UpdateDragPos)
+UIS.InputChanged:Connect(function(input) if fDragging then UpdateDragPos(input) end end)
+UIS.InputEnded:Connect(function(input)
+	if fDragging and input.UserInputType == fInputType then
+		fDragging = false; fInputType = nil
+		if not FloatLocked then savedFloatPos = floatBtn.Position end
+		if not fMoved then win.Visible = true; floatBtn.Visible = false end
+	end
+end)
+
+minBtn.MouseButton1Click:Connect(function() win.Visible = false; floatBtn.Position = savedFloatPos; floatBtn.Visible = true end)
+
+local dragging, startPos, startInput
+top.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = true; startInput = i.Position; startPos = win.Position end end)
+UIS.InputChanged:Connect(function(i) if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then local d = i.Position - startInput; win.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y) end end)
+UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end end)
+
+destroyBtn.MouseButton1Click:Connect(function()
+	Cfg.ESP.On = false; Cfg.Aim.On = false; Cfg.Aim.ShowFov = false; Cfg.Extras.Spin = false
+	autoColetaArmas = false; coletaFiltradas = false; autoTratamento = false; autoVendaJoias = false
+	farmLixeiroEnabled = false; autoPescarEnabled = false; contrabandoActive = false; contrabandoRun += 1
+	candyActive = false; sharedWalkspeedEnabled = false; tratamentoSpeedOverrideActive = false
+	refreshWalkspeedLoop(); setGhostTiroEnabled(false); removeTpTool()
+	if Cfg.Extras.VTSilent then
+		Cfg.Extras.VTSilent = false
+		if vtState.controller and vtState.original then pcall(function() vtState.controller.RaycastaGun = vtState.original end) end
+		local env = getgenv and getgenv() or _G
+		if env.AlezinSilentHook then env.AlezinSilentHook = nil end
+	end
+	Cfg.Extras.NickFalso = false
+	for obj, info in pairs(modifiedTexts) do
+		pcall(function() if obj and obj.Parent and obj.Text == info.fake then obj.Text = info.orig end end)
+	end
+	modifiedTexts = {}
+	local char = LP.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then pcall(function() hum.DisplayName = LP.DisplayName end) end
+	pcall(function() ApplyFullbright(false) end)
+	if ESP_Gui then pcall(function() ESP_Gui:Destroy() end) end
+	if toastGui then pcall(function() toastGui:Destroy() end) end
+	if gui then pcall(function() gui:Destroy() end) end
+end)
+
+-- ESP_GUI + FOV + AIMBOT LOOP
+ESP_Gui = CreateSafeGui("AlezinStore_ESP_Layer", 999999, false)
+local FC = new("Frame", { AnchorPoint = Vector2.new(.5, .5), BackgroundTransparency = 1, ZIndex = 5, Visible = false }, ESP_Gui)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, FC)
+local FCStroke = new("UIStroke", { Thickness = 2, Transparency = 0.3, Color = C.neon }, FC)
+
+local ESPObj = {}
+local function CriarESP(p)
+	if p == LP or ESPObj[p] then return end
+	local d = {}
+	d.B = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false }, ESP_Gui)
+	d.S = new("UIStroke", { Thickness = 1.5, Color = C.neon }, d.B)
+	d.N = new("TextLabel", { Size = UDim2.fromOffset(220, 18), BackgroundTransparency = 1, TextColor3 = C.light, TextStrokeTransparency = 0, TextStrokeColor3 = Color3.new(0, 0, 0), Font = Enum.Font.GothamBold, TextSize = 12, Visible = false }, ESP_Gui)
+	d.I = new("TextLabel", { Size = UDim2.fromOffset(220, 16), BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(215, 215, 215), TextStrokeTransparency = 0, TextStrokeColor3 = Color3.new(0, 0, 0), Font = Enum.Font.GothamBold, TextSize = 10, Visible = false }, ESP_Gui)
+	d.H = new("Frame", { AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = Color3.fromRGB(0, 255, 0), BorderSizePixel = 0, Visible = false }, ESP_Gui)
+	d.T = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.neon, BorderSizePixel = 0, Visible = false }, ESP_Gui)
+	ESPObj[p] = d
+end
+for _, p in ipairs(Players:GetPlayers()) do CriarESP(p) end
+Players.PlayerAdded:Connect(function(p) p.CharacterAdded:Connect(function() task.wait(1); CriarESP(p) end); if p.Character then task.delay(1, CriarESP, p) end end)
+
+local function GetPartPos(ch, hm)
+	if hm and hm.Sit and hm.SeatPart then return hm.SeatPart.Position end
+	local head = ch:FindFirstChild("Head")
+	local upper = ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso")
+	local root = ch:FindFirstChild("HumanoidRootPart")
+	if Cfg.Aim.Parte == "Cabeça" then return head and head.Position
+	elseif Cfg.Aim.Parte == "Pescoço" then return (head and upper) and (head.Position + upper.Position) / 2 or (head and head.Position)
+	elseif Cfg.Aim.Parte == "Peito" then return upper and upper.Position end
+	return root and root.Position
+end
+
+local function AcharAlvo()
+	local cam = Workspace.CurrentCamera
+	if not cam then return nil end
+	local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+	local best, bestDist = nil, Cfg.Aim.FOV
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP then
+			local skip = (Cfg.Aim.TeamCheck and IsSameTeam(p)) or (Cfg.Aim.FriendCheck and IsPlayerFriend(p))
+			if not skip then
+				local ch, hm = p.Character, p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				if ch and hm and hm.Health > 0 then
+					local partPos = GetPartPos(ch, hm)
+					if partPos then
+						local sp, on = cam:WorldToViewportPoint(partPos)
+						if on and sp.Z > 0 then
+							local dist = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+							local isVisible = true
+							if Cfg.Aim.WallCheck then
+								local rayParams = RaycastParams.new()
+								rayParams.FilterDescendantsInstances = { LP.Character, ch }
+								rayParams.FilterType = Enum.RaycastFilterType.Exclude
+								if Workspace:Raycast(cam.CFrame.Position, partPos - cam.CFrame.Position, rayParams) then isVisible = false end
+							end
+							if dist < bestDist and isVisible then bestDist = dist; best = ch end
+						end
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+task.spawn(function()
+	while task.wait(0.05) do
+		if Cfg.Extras.VTSilent and vtState.controller then
+			local cam = Workspace.CurrentCamera
+			if cam then
+				local center = cam.ViewportSize * 0.5
+				local best, bestDist = nil, Cfg.Aim.FOV
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr ~= LP and plr.Character then
+						local skip = (Cfg.Aim.TeamCheck and IsSameTeam(plr)) or (Cfg.Aim.FriendCheck and IsPlayerFriend(plr))
+						if not skip then
+							local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+							local partName = Cfg.Extras.VTTarget == "Cabeça" and "Head" or "UpperTorso"
+							local part = plr.Character:FindFirstChild(partName) or plr.Character:FindFirstChild("Head")
+							if hum and hum.Health > 0 and part then
+								local point, onScreen = cam:WorldToViewportPoint(part.Position)
+								if onScreen and point.Z > 0 then
+									local pixelDist = (Vector2.new(point.X, point.Y) - center).Magnitude
+									if pixelDist < bestDist then bestDist = pixelDist; best = part end
+								end
+							end
+						end
+					end
+				end
+				vtState.target = best
+			end
+		end
+	end
+end)
+
+local spinAngle = 0
+RunService.RenderStepped:Connect(function(dt)
+	local Cam = Workspace.CurrentCamera
+	if not Cam then return end
+	local guiSize = ESP_Gui and ESP_Gui.AbsoluteSize or Cam.ViewportSize
+	if guiSize.X < 10 or guiSize.Y < 10 then guiSize = Cam.ViewportSize end
+
+	if Cfg.Extras.InfAmmo or Cfg.Extras.FastReload then
+		pcall(function()
+			local char = LP.Character
+			local tool = char and char:FindFirstChildOfClass("Tool")
+			if tool then
+				if Cfg.Extras.InfAmmo then
+					local toolName = string.lower(tool.Name)
+					local listaArmas = { "fuzil", "glock", "pt", "usps", "usp", "g3", "uzi", "trovao", "phantom", "pascoa", "natalina", "submetralhadora" }
+					local isTargetWeapon = false
+					for _, w in ipairs(listaArmas) do if string.find(toolName, w) then isTargetWeapon = true; break end end
+					if isTargetWeapon then
+						local ammoKeywords = { "ammo", "mag", "clip", "pente", "carregador", "bala", "bullet", "municao", "munic", "qtd", "quantidade", "cartucho", "balas", "caracol" }
+						for k, v in pairs(tool:GetAttributes()) do
+							local kName = string.lower(k)
+							for _, word in ipairs(ammoKeywords) do
+								if type(v) == "number" and string.find(kName, word) then tool:SetAttribute(k, 5000); break end
+							end
+						end
+						for _, obj in pairs(tool:GetDescendants()) do
+							if obj:IsA("IntValue") or obj:IsA("NumberValue") then
+								local name = string.lower(obj.Name)
+								for _, word in ipairs(ammoKeywords) do
+									if string.find(name, word) then obj.Value = 5000; break end
+								end
+							elseif obj:IsA("StringValue") then
+								local name = string.lower(obj.Name)
+								for _, word in ipairs(ammoKeywords) do
+									if string.find(name, word) and string.find(obj.Value, "/") then obj.Value = "5000/5000"; break end
+								end
+							end
+						end
+					end
+				end
+				if Cfg.Extras.FastReload then
+					for k, v in pairs(tool:GetAttributes()) do
+						if type(v) == "number" and (string.find(string.lower(k), "reload") or string.find(string.lower(k), "recarga")) then
+							tool:SetAttribute(k, 0)
+						end
+					end
+					for _, obj in pairs(tool:GetDescendants()) do
+						if obj:IsA("NumberValue") and (string.find(string.lower(obj.Name), "reload") or string.find(string.lower(obj.Name), "recarga")) then
+							obj.Value = 0
+						end
+					end
+				end
+			end
+		end)
+	end
+
+	if Cfg.Extras.Spin then
+		local char = LP.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hrp and hum and hum.Health > 0 then
+			spinAngle = spinAngle + math.rad(Cfg.Extras.SpinVel) * dt
+			hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, spinAngle, 0)
+		end
+	else
+		spinAngle = 0
+	end
+
+	for p, d in pairs(ESPObj) do
+		local pch, phm = p.Character, p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		local prt = pch and pch:FindFirstChild("HumanoidRootPart")
+		local topPos, onTop = Cam:WorldToViewportPoint(prt and prt.Position + Vector3.new(0, 1.5, 0) or Vector3.zero)
+		local botPos, onBot = Cam:WorldToViewportPoint(prt and prt.Position - Vector3.new(0, 2.5, 0) or Vector3.zero)
+		local showBox = (Cfg.ESP.On or DraculaState.espPlayer) and pch and phm and prt and phm.Health > 0 and onTop and onBot and topPos.Z > 0 and botPos.Z > 0
+		local showNick = (Cfg.ESP.On and Cfg.ESP.Nome) or DraculaState.espNick
+		if not showBox and not showNick then
+			d.B.Visible = false; d.N.Visible = false; d.I.Visible = false; d.H.Visible = false; d.T.Visible = false
+		else
+			local boxH = math.abs(botPos.Y - topPos.Y)
+			local boxW = boxH / 2
+			local transp = 1 - (Cfg.ESP.Opacity / 100)
+			local espCol = C.neon
+			if DraculaState.autoColorNick then
+				if IsPlayerFriend(p) then espCol = Color3.fromRGB(0, 255, 120)
+				elseif IsSameTeam(p) then espCol = Color3.fromRGB(80, 170, 255) end
+			end
+			d.B.Size = UDim2.fromOffset(boxW, boxH); d.B.Position = UDim2.fromOffset(topPos.X - boxW / 2, topPos.Y)
+			d.S.Transparency = transp; d.S.Thickness = Cfg.ESP.Thickness; d.S.Color = espCol; d.B.Visible = showBox and Cfg.ESP.Box
+			local dist = math.floor((prt.Position - Cam.CFrame.Position).Magnitude)
+			d.N.Text = DraculaState.espNick and (p.Name .. " [" .. dist .. "m]") or p.Name
+			d.N.TextColor3 = DraculaState.autoColorNick and espCol or C.light
+			d.N.Position = UDim2.fromOffset(topPos.X, topPos.Y - 16); d.N.AnchorPoint = Vector2.new(.5, .5); d.N.Visible = showNick == true
+			d.I.Text = (Cfg.ESP.HP and ("HP: " .. math.floor(phm.Health)) or "") .. (Cfg.ESP.Dist and (" | " .. dist .. "m") or "")
+			d.I.Position = UDim2.fromOffset(topPos.X, botPos.Y + 10); d.I.AnchorPoint = Vector2.new(.5, .5); d.I.Visible = showBox
+			if showBox and Cfg.ESP.HP then
+				local fr = math.clamp(phm.Health / math.max(phm.MaxHealth, 1), 0, 1)
+				d.H.Size = UDim2.fromOffset(3, boxH * fr); d.H.Position = UDim2.fromOffset(topPos.X - boxW / 2 - 5, botPos.Y); d.H.Visible = true
+			else d.H.Visible = false end
+			if showBox and Cfg.ESP.Tracer then
+				local origin, target = Vector2.new(guiSize.X / 2, 0), Vector2.new(topPos.X, topPos.Y)
+				d.T.Position = UDim2.fromOffset((origin.X + target.X) / 2, (origin.Y + target.Y) / 2)
+				d.T.Size = UDim2.fromOffset((target - origin).Magnitude, 1)
+				d.T.Rotation = math.deg(math.atan2(target.Y - origin.Y, target.X - origin.X))
+				d.T.BackgroundTransparency = transp; d.T.BackgroundColor3 = espCol; d.T.Visible = true
+			else d.T.Visible = false end
+		end
+	end
+
+	if Cfg.Aim.On then
+		local targetCh = AcharAlvo()
+		if targetCh then
+			local targetHm = targetCh:FindFirstChildOfClass("Humanoid")
+			local pos = GetPartPos(targetCh, targetHm)
+			if pos then Cam.CFrame = Cam.CFrame:Lerp(CFrame.new(Cam.CFrame.Position, pos), Cfg.Aim.Smooth) end
+		end
+	end
+
+	if (Cfg.Aim.On or Cfg.Extras.VTSilent) and Cfg.Aim.ShowFov then
+		local center = Vector2.new(guiSize.X / 2, guiSize.Y / 2)
+		FC.Position = UDim2.fromOffset(center.X, center.Y)
+		FC.Size = UDim2.fromOffset(Cfg.Aim.FOV * 2, Cfg.Aim.FOV * 2)
+		FCStroke.Thickness = Cfg.ESP.Thickness
+		FCStroke.Transparency = 1 - (Cfg.ESP.Opacity / 100)
+		FC.Visible = true
+	else
+		FC.Visible = false
+	end
+end)
